@@ -2,7 +2,7 @@
 
 ## 一、简介   
 基于假设：一个词在句子中的意思，与上下文（语境）有关。与哪些词有关呢？Transformer就是：**利用点积将句子中所有词的影响当成权重都考虑了进去。**   
-![image](/blob/master/images/image1.png)
+![image](../../images/image1.png)
 
 Transform模型是与RNN和CNN都完全不同的思路。相比Transformer，RNN/CNN的问题：
 1. RNN序列化处理效率提不上去。理论上，RNN效果上问题不大。
