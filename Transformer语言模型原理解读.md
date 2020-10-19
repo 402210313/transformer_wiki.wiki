@@ -2,7 +2,7 @@
 
 ## 一、简介   
 基于假设：一个词在句子中的意思，与上下文（语境）有关。与哪些词有关呢？Transformer就是：**利用点积将句子中所有词的影响当成权重都考虑了进去。**   
-![image](images/image1.png)
+![image](https://github.com/402210313/transformer_wiki/blob/master/images/image1.png)
 
 Transform模型是与RNN和CNN都完全不同的思路。相比Transformer，RNN/CNN的问题：
 1. RNN序列化处理效率提不上去。理论上，RNN效果上问题不大。
@@ -17,15 +17,15 @@ Transform模型是与RNN和CNN都完全不同的思路。相比Transformer，RNN
 
 ### 2.1 NLP中的注意力   
 以RNN做机器翻译为例，下两图[1]分别是有没有注意力：  
-![image](https://github.com/402210313/transformer_wiki/blob/master/images/image1.png)  
+![image](https://github.com/402210313/transformer_wiki/blob/master/images/image2.png)  
 没有注意力机制的机器翻译，翻译下一词时，只考虑源语言经过网络后最终的表达(编码/向量)；而注意力机制是要考虑源语言中每(多)个词的表达（编码/向量）。  
 
 NLP中有个非常常见的一个三元组概念：Query、Key、Value，其中绝大部分情况Key=Value。在机器翻译中，Query是已经翻译出来的部分，Key和Value是源语言中每个词的表达（编码/向量），没有注意力时直接拿Query就去预测下一个词，注意力机制的计算就是用Query和Key计算出一组权重，赋权到Value上，拿Value去预测下一词。  
-![image](https://github.com/402210313/transformer_wiki/blob/master/images/image2.png)  
-翻译编码解码模型[2]  
 ![image](https://github.com/402210313/transformer_wiki/blob/master/images/image3.png)  
-计算权重[2]  
+翻译编码解码模型[2]  
 ![image](https://github.com/402210313/transformer_wiki/blob/master/images/image4.png)  
+计算权重[2]  
+![image](https://github.com/402210313/transformer_wiki/blob/master/images/image5.png)  
 加权[2]  
 
 
@@ -35,12 +35,12 @@ NLP中有个非常常见的一个三元组概念：Query、Key、Value，其中�
 Query、Key、Value都来自同一个输入，但是经过3个不同线性映射（全连接层）得到，所以未必完全相等。  
 
 
- ![image](https://github.com/402210313/transformer_wiki/blob/master/images/image5.png)  
-![image](https://github.com/402210313/transformer_wiki/blob/master/images/image6.png)  
+ ![image](https://github.com/402210313/transformer_wiki/blob/master/images/image6.png)  
+![image](https://github.com/402210313/transformer_wiki/blob/master/images/image7.png)  
 公式中$`QK^T`$是Query向量和Key向量做点积，为了防止点积结果数值过大，做了一个放缩（$`d_k`$是Key向量的长度），结果再经过一个softmax归一化成一个和为1的权重，乘到Value向量上。  
 
 attention可视化的效果（这里不同颜色代表attention不同头的结果，颜色越深attention值越大）。可以看到self-attention在这里可以学习到句子内部长距离依赖"making…….more difficult"这个短语。
-![image](https://github.com/402210313/transformer_wiki/blob/master/images/image7.png)
+![image](https://github.com/402210313/transformer_wiki/blob/master/images/image8.png)
 
 #### 2.2.1 点积（Dot-Product）  
 * 两向量点积表示两个向量的相似度。  
@@ -50,7 +50,7 @@ attention可视化的效果（这里不同颜色代表attention不同头的结�
 
 #### 2.2.2 具体计算过程：  
 假设我们句子长度设为512，每个单词embedding成256维。
-1. $`QK^T`$Query与Key点积。 ![image](https://github.com/402210313/transformer_wiki/blob/master/images/image8.png)。 
+1. $`QK^T`$Query与Key点积。 ![image](https://github.com/402210313/transformer_wiki/blob/master/images/image9.png)。 
  Pytorch代码：  
 ```
 attn = torch.bmm(q, k.transpose(1, 2))
@@ -64,7 +64,7 @@ if mask is not None:
 attn = self.softmax(attn)
 attn = self.dropout(attn)
 ```
-3. 将权重矩阵加权到Value上，维度未变化。   ![image](https://github.com/402210313/transformer_wiki/blob/master/images/image9.png)    
+3. 将权重矩阵加权到Value上，维度未变化。   ![image](https://github.com/402210313/transformer_wiki/blob/master/images/image10.png)    
 Pytorch代码：  
 ```
 output = torch.bmm(attn, v)
@@ -78,7 +78,7 @@ output = torch.bmm(attn, v)
 多头能够从不同的表示子空间里学习相关信息。  
 
 在两个头和单头的比较中，可以看到单头"its"这个词只能学习到"law"的依赖关系，而两个头"its"不仅学习到了"law"还学习到了"application"依赖关系。
-![image](https://github.com/402210313/transformer_wiki/blob/master/images/image10.png)  
+![image](https://github.com/402210313/transformer_wiki/blob/master/images/image11.png)  
 
 Pytorch实现：  
 ```
@@ -134,10 +134,10 @@ Pytorch代码：
 怎么解决退化问题？
 
 深度残差网络。如果深层网络的后面那些层是恒等映射，那么模型就退化为一个浅层网络。那现在要解决的就是学习恒等映射函数了。 但是直接让一些层去拟合一个潜在的恒等映射函数H(x) = x，比较困难，这可能就是深层网络难以训练的原因。但是，如果把网络设计为H(x) = F(x) + x,如下图。我们可以转换为学习一个残差函数F(x) = H(x) - x. 只要F(x)=0，就构成了一个恒等映射H(x) = x. 而且，拟合残差肯定更加容易。  
-![image](https://github.com/402210313/transformer_wiki/blob/master/images/image11.png)  
+![image](https://github.com/402210313/transformer_wiki/blob/master/images/image12.png)  
 
 ### 4.2 前馈  
-每个attention模块后面会跟两个全连接，中间加了一个Relu激活函数，公式表示：![image](https://github.com/402210313/transformer_wiki/blob/master/images/image12.png)  
+每个attention模块后面会跟两个全连接，中间加了一个Relu激活函数，公式表示：![image](https://github.com/402210313/transformer_wiki/blob/master/images/image13.png)  
 也可用两个核为1的CNN层代替。  
 两个全连接是512->2048->512的操作。原因未详细介绍。
 
